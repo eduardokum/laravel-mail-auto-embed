@@ -13,6 +13,27 @@ class AttachmentEmbedderTest extends TestCase
     public function testOkAttachment(){
         $this->assertTrue(true);
     }
+
+    /**
+     * @test
+     */
+    public function testRemoteUrlUsesTheConfiguredTimeout()
+    {
+        config(['mail-auto-embed.curl.timeout' => 1]);
+
+        // Accepts the connection, but never answers.
+        $server = stream_socket_server('tcp://127.0.0.1:0');
+        $url = 'http://' . stream_socket_get_name($server, false) . '/image.png';
+
+        $start = microtime(true);
+        $result = (new AttachmentEmbedder())->fromRemoteUrl($url);
+        $duration = microtime(true) - $start;
+
+        fclose($server);
+
+        $this->assertSame($url, $result);
+        $this->assertLessThan(5, $duration);
+    }
 //    /** @var Swift_Message */
 //    private $message;
 //
