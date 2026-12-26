@@ -175,6 +175,13 @@ class AttachmentEmbedder extends Embedder
             if (gettype($name) !== 'string') {
                 $name = Str::random();
             }
+
+            if ($this->isNameTaken($name, $body)) {
+                // Symfony finds the image by its name, so another file needs another name.
+                $info = pathinfo($name);
+                $name = $info['filename'] . '-' . md5($body) . (isset($info['extension']) ? '.' . $info['extension'] : '');
+            }
+
             $this->symfonyMessage->embed($body, $name, $type);
             return "cid:$name";
         }
@@ -190,6 +197,30 @@ class AttachmentEmbedder extends Embedder
         }
 
         throw new Exception('No message defined');
+    }
+
+    /**
+     * Checks if the message already has another file with this name.
+     *
+     * @param  string  $name
+     * @param  string  $body
+     * @return bool
+     */
+    private function isNameTaken($name, $body)
+    {
+        foreach ($this->symfonyMessage->getAttachments() as $part) {
+            $headers = $part->getPreparedHeaders();
+
+            if ($headers->getHeaderParameter('Content-Disposition', 'filename') !== $name) {
+                continue;
+            }
+
+            if ($headers->getHeaderBody('Content-Disposition') !== 'inline' || $part->getBody() !== $body) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
