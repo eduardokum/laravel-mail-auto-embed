@@ -184,4 +184,37 @@ class MailTest extends TestCase
 
         $this->assertNull($message->getHtmlBody());
     }
+
+    /**
+     * @test
+     */
+    public function testImagesWithTheSameFileNameStayDifferent()
+    {
+        if (! $this->isLaravel9()) {
+            $this->assertTrue(true);
+
+            return;
+        }
+
+        $message = $this->handleBeforeSendPerformedEvent('same-file-name.html', [
+            'enabled' => true,
+            'method' => 'attachment',
+        ]);
+
+        preg_match_all('/src="cid:([^"]+)"/', $message->getHtmlBody(), $matches);
+        list($first, $second, $firstAgain) = $matches[1];
+
+        $this->assertSame('test.png', $first);
+        $this->assertNotSame($first, $second);
+        $this->assertSame($first, $firstAgain);
+
+        $bodies = [];
+        foreach ($message->getAttachments() as $part) {
+            $name = $part->getPreparedHeaders()->getHeaderParameter('Content-Disposition', 'filename');
+            $bodies[$name] = $part->getBody();
+        }
+
+        $this->assertStringEqualsFile(__DIR__ . '/fixtures/test.png', $bodies[$first]);
+        $this->assertStringEqualsFile(__DIR__ . '/fixtures/other/test.png', $bodies[$second]);
+    }
 }
