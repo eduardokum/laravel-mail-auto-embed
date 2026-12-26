@@ -130,6 +130,8 @@ class AttachmentEmbedder extends Embedder
 
             $ch = curl_init($url);
             curl_setopt($ch, CURLOPT_HEADER, 0);
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, config('mail-auto-embed.curl.connect_timeout', 5));
+            curl_setopt($ch, CURLOPT_TIMEOUT, config('mail-auto-embed.curl.timeout', 10));
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
